@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Escaneo QR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial; background-color: #f5f5f5; text-align: center; padding: 24px;}
+    #reader { width: 320px; margin: 0 auto; }
+    #result { margin-top: 16px; font-size: 18px; color: #222; }
+    #loading { color: #888; margin-top: 10px; }
+    button { padding: 10px 20px; margin-top: 20px; background-color: #007BFF; color: white; border: none; border-radius: 6px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h3>Escaneá el QR del visitante</h3>
+  <div id="reader"></div>
+  <div id="result"></div>
+  <div id="loading">Esperando escaneo...</div>
+  <button onclick="window.top.location.href='<?!= ScriptApp.getService().getUrl() ?>?v=panelGuardia'">← Volver</button>
+  <button id="retryBtn" style="display:none;" onclick="window.location.reload()">Reintentar</button>
+  <script>
+    if (!localStorage.getItem("nombre") || !localStorage.getItem("ubicacion")) {
+      window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+    }
+
+    let scanning = false;
+
+    function mostrarResultado(mensaje, exito = true) {
+      const resultDiv = document.getElementById('result');
+      resultDiv.textContent = mensaje;
+      resultDiv.style.color = exito ? '#218838' : '#dc3545';
+      document.getElementById('retryBtn').style.display = "";
+    }
+
+    function iniciarScanner() {
+      const html5QrCode = new Html5Qrcode("reader");
+      Html5Qrcode.getCameras().then(cameras => {
+        if (cameras && cameras.length) {
+          html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            qrCodeMessage => {
+              if (scanning) return;
+              scanning = true;
+              let qrObj = {};
+              try { qrObj = JSON.parse(qrCodeMessage); } catch(e) {
+                qrObj = { codigoQR: qrCodeMessage };
+              }
+              google.script.run.withSuccessHandler(function(r) {
+                if (r.success) {
+                  localStorage.setItem("qrEscaneado", JSON.stringify(r.infoQR));
+                  window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=datosQR';
+                } else {
+                  mostrarResultado(r.error || "QR inválido o rechazado.", false);
+                }
+              }).procesarEscaneo(qrObj.codigoQR || qrObj.dni || qrCodeMessage);
+            },
+            errorMessage => {
+              // No mostrar errores de frame
+            }
+          ).catch(err => {
+            mostrarResultado("Error al acceder a la cámara: " + err, false);
+            document.getElementById('loading').textContent = "";
+            document.getElementById('retryBtn').style.display = "";
+          });
+        } else {
+          mostrarResultado("No se detectó cámara en el dispositivo.", false);
+          document.getElementById('loading').textContent = "";
+        }
+      }).catch(err => {
+        mostrarResultado("Error obteniendo cámaras: " + err, false);
+        document.getElementById('loading').textContent = "";
+      });
+    }
+
+    window.onload = iniciarScanner;
+  </script>
+</body>
+</html>

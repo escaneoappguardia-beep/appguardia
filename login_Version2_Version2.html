@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guardia Miramar Links - Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; background-color: #f3f3f3; text-align: center; padding: 40px; }
+    input { padding: 10px; margin: 8px; width: 240px; }
+    button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+    #mensajeError { color: red; margin-top: 10px; }
+    h2 { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <h2>Ingreso al Panel de Guardia</h2>
+  <input type="text" id="usuario" placeholder="Usuario" autocomplete="username"><br>
+  <input type="password" id="contraseña" placeholder="Contraseña" autocomplete="current-password"><br>
+  <button onclick="validar()">Ingresar</button>
+  <div id="mensajeError"></div>
+  <script>
+    localStorage.clear();
+
+    function validar() {
+      const usuario = document.getElementById("usuario").value.trim();
+      const clave = document.getElementById("contraseña").value.trim();
+
+      if (!usuario || !clave) {
+        document.getElementById("mensajeError").innerText = "Completá todos los campos.";
+        return;
+      }
+
+      google.script.run.withSuccessHandler(function(r) {
+        if (r.acceso) {
+          localStorage.setItem("nombre", r.nombre);
+          localStorage.setItem("ubicacionAsignada", r.ubicacion);
+          window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=ubicacion';
+        } else {
+          document.getElementById("mensajeError").innerText = r.error;
+        }
+      }).validarUsuario(usuario, clave);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Seleccionar ubicación</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; background-color: #f3f3f3; text-align: center; padding: 40px; }
+    select { padding: 10px; margin: 8px; width: 240px; }
+    button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+    #mensajeError { color: red; margin-top: 10px; }
+    h2 { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <h2>Seleccioná tu ubicación de turno</h2>
+  <select id="ubicacionAsignada">
+    <option value="">Seleccioná ubicación</option>
+    <option value="Entrada Principal">Entrada Principal</option>
+    <option value="Entrada Servicio">Entrada Servicio</option>
+  </select><br>
+  <button onclick="guardarUbicacion()">Continuar</button>
+  <div id="mensajeError"></div>
+  <script>
+    if (!localStorage.getItem("nombre")) {
+      window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+    }
+    window.onload = function() {
+      let ubicacion = localStorage.getItem("ubicacionAsignada");
+      if (ubicacion) document.getElementById("ubicacionAsignada").value = ubicacion;
+    }
+    function guardarUbicacion() {
+      const ubicacion = document.getElementById("ubicacionAsignada").value;
+      if (!ubicacion) {
+        document.getElementById("mensajeError").innerText = "Seleccioná una ubicación.";
+        return;
+      }
+      localStorage.setItem("ubicacion", ubicacion);
+      google.script.run.withSuccessHandler(() => {
+        window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=panelGuardia';
+      }).guardarUbicacion(ubicacion);
+    }
+  </script>
+</body>
+</html>

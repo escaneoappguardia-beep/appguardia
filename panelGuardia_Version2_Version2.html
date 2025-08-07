@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Panel del guardia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; margin: 0; padding: 0; background-color: #f5f5f5; }
+    .header { background: #007BFF; color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; }
+    .btn-cerrar { background: #dc3545; color: white; border: none; padding: 8px 12px; font-size: 14px; border-radius: 4px; }
+    .content { padding: 20px; text-align: center; }
+    .info { font-size: 18px; margin-bottom: 20px; }
+    .btn-verqr { width: 90%; padding: 18px; font-size: 20px; background: #007BFF; color: white; border: none; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span id="infoGuardia">Guardia: Cargando...</span>
+    <button class="btn-cerrar" onclick="cerrarSesion()">Cerrar</button>
+  </div>
+
+  <div class="content">
+    <h2>Guardia en turno activo</h2>
+    <div class="info" id="sectorInfo">Sector: Cargando...</div>
+    <button class="btn-verqr" onclick="window.top.location.href='<?!= ScriptApp.getService().getUrl() ?>?v=scanner'">📷 VER QR</button>
+  </div>
+
+  <script>
+    window.onload = function () {
+      const nombre = localStorage.getItem("nombre");
+      const sector = localStorage.getItem("ubicacion");
+      if (!nombre || !sector) {
+        window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+        return;
+      }
+      document.getElementById("infoGuardia").innerText = `Guardia: ${nombre}`;
+      document.getElementById("sectorInfo").innerText = `Sector: ${sector}`;
+    };
+
+    function cerrarSesion() {
+      localStorage.clear();
+      window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+    }
+  </script>
+</body>
+</html>

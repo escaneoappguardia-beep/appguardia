@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Datos del QR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f6f6f6; }
+    button { margin: 10px; padding: 10px 20px; }
+    .info { margin-bottom: 20px; background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 2px 6px #0002;}
+    .topbar { display: flex; justify-content: space-between; align-items: center; }
+    .topbar button { margin: 0; }
+    #btnPDF { background: #007bff; color: #fff; border-radius: 6px;}
+    #btnFinalizar { background: #28a745; color: #fff; border-radius: 6px;}
+    #btnCerrar { background: #dc3545; color: #fff; border-radius: 6px;}
+    #btnAtras { background: #6c757d; color: #fff; border-radius: 6px;}
+    #feedback { color: #218838; margin-bottom: 10px; }
+    #errorMsg { color: #dc3545; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <button id="btnAtras" onclick="window.top.location.href='<?!= ScriptApp.getService().getUrl() ?>?v=scanner'">← ATRÁS</button>
+    <button id="btnCerrar" onclick="cerrarSesion()">CERRAR</button>
+  </div>
+  <div class="info" id="infoQR">Cargando datos del QR...</div>
+  <div id="feedback"></div>
+  <div id="errorMsg"></div>
+  <button id="btnFinalizar" onclick="finalizar()">FINALIZAR</button>
+  <button id="btnPDF" style="display:none;" onclick="verPDF()">PDF SEGURO</button>
+
+  <script>
+    if (!localStorage.getItem("nombre") || !localStorage.getItem("ubicacion")) {
+      window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+    }
+    let pdfVisto = false;
+
+    function getQRData() {
+      try {
+        return JSON.parse(localStorage.getItem("qrEscaneado"));
+      } catch (e) { return null; }
+    }
+    let datosQR = getQRData();
+    if (!datosQR) {
+      document.getElementById('infoQR').innerHTML = "<b>QR inválido o datos corruptos.</b>";
+      document.getElementById('btnFinalizar').style.display = "none";
+      document.getElementById('btnPDF').style.display = "none";
+      document.getElementById('errorMsg').innerText = "No se pudo cargar la información del QR.";
+    } else {
+      document.getElementById('infoQR').innerHTML = `
+        <h3>Datos del QR</h3>
+        <p><strong>Nombre:</strong> ${datosQR.nombre || ''}</p>
+        <p><strong>DNI:</strong> ${datosQR.dni || ''}</p>
+        <p><strong>Tipo de permiso:</strong> ${datosQR.tipo_permiso || datosQR.tipo || ''}</p>
+        <p><strong>Patente:</strong> ${datosQR.patente || ''}</p>
+        <p><strong>Lote:</strong> ${datosQR.lote || ''}</p>
+        <p><strong>Teléfono:</strong> ${datosQR.telefono || ''}</p>
+        <p><strong>Desde:</strong> ${datosQR.fecha_inicio || (datosQR.vigencia && datosQR.vigencia.desde) || ''}</p>
+        <p><strong>Hasta:</strong> ${datosQR.fecha_vencimiento || (datosQR.vigencia && datosQR.vigencia.hasta) || ''}</p>
+      `;
+      if (datosQR.archivo_adjunto && datosQR.archivo_adjunto.startsWith("https://")) {
+        document.getElementById('btnPDF').style.display = 'inline-block';
+      }
+    }
+
+    function finalizar() {
+      const codigoQR = datosQR && (datosQR.codigoQR || datosQR.dni || "");
+      google.script.run.withSuccessHandler(function(res){
+        localStorage.removeItem("qrEscaneado");
+        window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=panelGuardia';
+      }).finalizarIngreso(codigoQR, pdfVisto);
+    }
+
+    function verPDF() {
+      if (datosQR.archivo_adjunto && datosQR.archivo_adjunto.startsWith("https://")) {
+        pdfVisto = true;
+        google.script.run.registrarPDFVisualizado(datosQR.codigoQR || datosQR.dni || "");
+        window.open(datosQR.archivo_adjunto, '_blank');
+        document.getElementById("feedback").innerText = "Se registró la visualización del PDF.";
+        setTimeout(function() { document.getElementById("feedback").innerText = ""; }, 4000);
+      } else {
+        document.getElementById("errorMsg").innerText = "No hay PDF disponible para este QR.";
+        setTimeout(function() { document.getElementById("errorMsg").innerText = ""; }, 4000);
+      }
+    }
+
+    function cerrarSesion() {
+      localStorage.clear();
+      window.top.location.href = '<?!= ScriptApp.getService().getUrl() ?>?v=login';
+    }
+
+    // Registro de finalización si el usuario cierra la pestaña
+    window.onbeforeunload = function() {
+      if (datosQR && !pdfVisto) {
+        google.script.run.finalizarIngreso(datosQR.codigoQR || datosQR.dni || "", false);
+      }
+    };
+  </script>
+</body>
+</html>
